@@ -17,16 +17,20 @@
 │   └── v19/
 │       └── V19.html
 ├── CHANGELOG.md        # 版本更新日志
+├── VERSIONING.md       # 版本迭代流程
 └── README.md
 ```
 
-## 更新规则
+## 版本迭代流程
 
-新版本发布时只做三件事：
+所有新版本按 [`VERSIONING.md`](VERSIONING.md) 执行，共六步：
 
-1. 在 `versions/` 下新建版本目录（如 `versions/v20/`），放入该版完整文件；
-2. 用新版文件覆盖根目录的 `index.html`；
-3. 在 `CHANGELOG.md` 顶部记一行新版本说明。
+1. **开发新版本**：在现有版本基础上修改，完成新功能、UI、修复；
+2. **完整测试**：检查白屏、报错、核心经营逻辑、存档、手机端；
+3. **版本归档**：测试通过的 HTML 保存到 `versions/vXX/index.html`（如 `versions/v20/index.html`）；
+4. **更新最新版本**：正式发布版更新到根目录 `index.html`；
+5. **更新日志**：在 `CHANGELOG.md` 记录新增、调整、修复、已知问题；
+6. **发布 GitHub Release**：含版本号、发布日期、更新说明、可下载文件。
 
 旧版本永远保留在 `versions/` 中，可随时找回，不会与新版互相覆盖。
 
