@@ -9,8 +9,8 @@
  * 使用前：把下面两个常量替换为自己 Supabase 项目的值（Project Settings > API）。
  * anon key 是公开键，安全靠数据库 RLS 策略（见 schema.sql），不要放 service_role 密钥。
  */
-const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+const SUPABASE_URL = 'https://privqohqybglepkherpw.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_jAAVQA89CIX8DwoIfshrhQ_pV2Jww0c';
 
 // 通过 CDN 引入官方 SDK 后可用：<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 // 若不想引入 SDK，可把本模块的请求改写为 fetch 直调 REST / Auth 接口。
