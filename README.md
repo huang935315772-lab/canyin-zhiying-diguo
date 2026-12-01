@@ -4,9 +4,9 @@
 
 ## 当前版本
 
-- **V19（秒级实时版）** - 2026-12-01
+- **V20（云存档版）** - 2026-12-01
 - 最新版入口：[`index.html`](index.html)（始终为最新版）
-- 本版存档：[`versions/v19/V19.html`](versions/v19/V19.html)
+- 本版存档：[`versions/v20/index.html`](versions/v20/index.html)
 
 ## 仓库结构
 
@@ -14,8 +14,11 @@
 .
 ├── index.html          # 最新版游戏（只替换，不改名）
 ├── versions/           # 历史版本存档，放进去后不再修改
-│   └── v19/
-│       └── V19.html
+│   ├── v19/
+│   │   └── V19.html
+│   └── v20/
+│       └── index.html
+├── backend/            # 云存档后端（Supabase 表结构与方案）
 ├── CHANGELOG.md        # 版本更新日志
 ├── VERSIONING.md       # 版本迭代流程
 └── README.md
@@ -38,4 +41,5 @@
 
 | 版本 | 日期 | 说明 | 存档 |
 | --- | --- | --- | --- |
+| V20 | 2026-12-01 | 云存档版：邮箱登录 + 主存档自动同步云端 | [versions/v20/index.html](versions/v20/index.html) |
 | V19 | 2026-12-01 | 秒级实时版，单文件首次入库 | [versions/v19/V19.html](versions/v19/V19.html) |
