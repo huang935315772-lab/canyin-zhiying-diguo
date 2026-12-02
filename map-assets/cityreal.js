@@ -9,13 +9,14 @@
   #crBar button{background:#E8890C;color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800}
   #crWx{background:#232B35!important;color:#EDEAE0!important;border:1px solid #3A4552!important}
   #crClock{font-size:12px;color:#F3C26B;font-weight:700}
-  #crLayers{display:flex;gap:6px;padding:8px 12px;background:#141A21}
+  #crLayers{display:flex;gap:6px;padding:8px 12px;background:#141A21;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #crSeason{white-space:nowrap}
   #crCitySw button,#crDistSw button{border:1px solid #3A4552;background:#1B232D;color:#9AA3AD;border-radius:999px;padding:4px 13px;font-size:11px;font-weight:700}
   #crCitySw button.on,#crDistSw button.on{background:#F3C26B;border-color:#F3C26B;color:#23180A}
   #crDistSw{display:none;gap:6px;padding:6px 12px 0;background:#141A21;overflow-x:auto;scrollbar-width:none}
   #crDistSw::-webkit-scrollbar{display:none}
   #crDistSw button{flex:0 0 auto;padding:3px 11px;font-size:10.5px}
-  .crchip{border:1px solid #3A4552;background:#1B232D;color:#9AA3AD;border-radius:999px;padding:4px 11px;font-size:11px;font-weight:700}
+  .crchip{border:1px solid #3A4552;background:#1B232D;color:#9AA3AD;border-radius:999px;padding:4px 11px;font-size:11px;font-weight:700;white-space:nowrap;flex:0 0 auto}
   .crchip.on{background:#E8890C;border-color:#E8890C;color:#fff}
   #crStage{flex:1;position:relative;overflow:hidden}
   #crMap{position:absolute;inset:0}
@@ -447,7 +448,7 @@
         const list = [...byKey.values()].filter(x => x.cls === cls).sort((a, b) => a.d - b.d).slice(0, QUOTA[cls]);
         picked.push(...list);
       }
-      poiList = picked.sort((a, b) => a.d - b.d).slice(0, 420);
+      poiList = picked.sort((a, b) => a.d - b.d).slice(0, (MAP_BASE || window.innerWidth <= 820) ? 240 : 420);
     refreshHeat();
       poiMarkers.forEach(m => m.remove()); poiMarkers = [];
       if (layers.poi) for (const poi of poiList) {
@@ -932,9 +933,9 @@
     map = new maplibregl.Map({
       container: 'crMap', style: makeStyle(cityCfg.key, DAY),
       center: cityCfg.center, zoom: cityCfg.zoom, attributionControl: { compact: true },
-      dragRotate: false, pitchWithRotate: false, maxZoom: 16.5, minZoom: 11, antialias: true, pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+      maxZoom: 16.5, minZoom: 11, antialias: true, fadeDuration: 0, maxTileCacheSize: 220, pixelRatio: Math.min(window.devicePixelRatio || 1, window.innerWidth <= 820 ? 1.5 : 2)
     });
-    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), 'bottom-right');
     let setupDone = false;
     const setup = () => { if (setupDone) return; setupDone = true; setupGameLayers(); };
     map.on('load', setup);
@@ -1050,11 +1051,13 @@
     for (let i = 0; i < n; i++) particles.push({ x: Math.random() * wxCanvas.width, y: Math.random() * wxCanvas.height, s: 0.5 + Math.random() * 0.9, o: Math.random() * 6.28 });
   }
   let lastT = 0, frame = 0;
+  let extClock = false, vehT = 0;
   function loop(t) {
     if (!isOpen) return;
     raf = requestAnimationFrame(loop);
     const dt = Math.min((t - lastT) / 1000 || 0.016, 0.05); lastT = t; frame++;
-    hour += dt * 0.5; if (hour >= 24) { hour -= 24; day++; refreshCalendar(); refreshHeat(); }
+    vehT += dt; const vehStep = vehT >= 0.085; const vdt = vehStep ? vehT : 0; if (vehStep) vehT = 0;
+    if (!extClock) { hour += dt * 0.5; if (hour >= 24) { hour -= 24; day++; refreshCalendar(); refreshHeat(); } }
     const wx = WXS[wxIdx];
     wxTimer += dt; if (wxHold > 0) wxHold -= dt;
     if (wxTimer > 25 && wxHold <= 0) { wxTimer = 0; wxIdx = pickWx(); seedParticles(WXS[wxIdx].k); }
@@ -1068,29 +1071,29 @@
     if (map && segments.length && !stationsDone && frame % 200 === 0) collectStations();
     if (map && !lmAttached && cfg.city === '广州市' && window.LANDMARKS) { window.LANDMARKS.attach(map); lmAttached = true; }
     const spdF = wx.k === 'rain' ? 0.6 : wx.k === 'storm' ? 0.5 : wx.k === 'snow' ? 0.55 : wx.k === 'fog' ? 0.7 : 1;
-    if (map && segments.length && frame % 2 === 0) {
-      for (const car of cars) car.d += car.speed * spdF * car.dir * dt * 2;
+    if (map && segments.length && vehStep) {
+      for (const car of cars) car.d += car.speed * spdF * car.dir * vdt * 2;
       const src = map.getSource('cars');
       if (src) src.setData(carsGeoJSON());
     }
     // trains + moving buses
-    if (map && frame % 2 === 0 && (trains.length || busVehicles.length)) {
-      for (const v of trains) { v.d += v.speed * v.dir * dt * 2; if (v.d > v.seg.L) { v.d = v.seg.L; v.dir = -1; } if (v.d < 0) { v.d = 0; v.dir = 1; } }
+    if (map && vehStep && (trains.length || busVehicles.length)) {
+      for (const v of trains) { v.d += v.speed * v.dir * vdt * 2; if (v.d > v.seg.L) { v.d = v.seg.L; v.dir = -1; } if (v.d < 0) { v.d = 0; v.dir = 1; } }
       const ts = map.getSource('trains');
       if (ts) ts.setData({ type: 'FeatureCollection', features: layers.routes ? trains.map(v => ({ type: 'Feature', geometry: { type: 'Point', coordinates: pointAlongRaw(v.seg, v.d) }, properties: { color: v.color, label: v.label } })) : [] });
-      for (const v of busVehicles) { v.d += v.speed * spdF * v.dir * dt * 2; if (v.d > v.seg.L) { v.d = v.seg.L; v.dir = -1; } if (v.d < 0) { v.d = 0; v.dir = 1; } }
+      for (const v of busVehicles) { v.d += v.speed * spdF * v.dir * vdt * 2; if (v.d > v.seg.L) { v.d = v.seg.L; v.dir = -1; } if (v.d < 0) { v.d = 0; v.dir = 1; } }
       const bs = map.getSource('busmove');
       if (bs) bs.setData({ type: 'FeatureCollection', features: layers.bus ? busVehicles.map(v => ({ type: 'Feature', geometry: { type: 'Point', coordinates: pointAlong(v.seg, v.d) }, properties: { color: v.color, label: v.label } })) : [] });
     }
     // pedestrians
-    if (map && peds.length && frame % 3 === 0) {
-      for (const pd of peds) { pd.d += pd.speed * pd.dir * dt * 3; if (pd.d > pd.seg.L) { pd.d = pd.seg.L; pd.dir = -1; } if (pd.d < 0) { pd.d = 0; pd.dir = 1; } }
+    if (map && peds.length && vehStep) {
+      for (const pd of peds) { pd.d += pd.speed * pd.dir * vdt * 3; if (pd.d > pd.seg.L) { pd.d = pd.seg.L; pd.dir = -1; } if (pd.d < 0) { pd.d = 0; pd.dir = 1; } }
       const ph = phaseOf(hour);
       const dens = ph === '午市' || ph === '晚市' ? 1 : ph === '早市' ? 0.75 : ph === '下午茶' ? 0.55 : ph === '夜宵' ? 0.3 : 0.06;
       const src = map.getSource('peds');
       if (src) src.setData({ type: 'FeatureCollection', features: peds.slice(0, Math.max(2, Math.round(peds.length * dens))).map(pd => ({ type: 'Feature', geometry: { type: 'Point', coordinates: pointAlong(pd.seg, pd.d) }, properties: {} })) });
     }
-    if (map && riders.length) stepRiders(dt);
+    if (map && riders.length && vehStep) stepRiders(vdt);
     if (map) { dynT += dt; if (dynT > 1.2) { dynT = 0; spawnRiders(); refreshHeat(); try { map.setPaintProperty('heat', 'heatmap-intensity', 0.25 + actF() * 1.2); map.setPaintProperty('activity', 'circle-opacity', layers.heat ? 0.04 + actF() * 0.11 : 0); map.setPaintProperty('activity', 'circle-radius', 24 + actF() * 22 + Math.sin(t / 900) * 5); try { map.setPaintProperty('fest', 'circle-opacity', curHoliday ? 0.3 + 0.16 * (0.5 + 0.5 * Math.sin(t / 520)) : 0); } catch (e) {} } catch (e) {} } }
     // phase-change hooks: store status + congestion refresh
     const phNow = phaseOf(hour);
@@ -1157,6 +1160,7 @@
     },
     close() { isOpen = false; cancelAnimationFrame(raf); clearInterval(sheetTimer); overlay.classList.remove('on'); if (map) { map.remove(); map = null; } },
     setTime(h) { hour = h; },
+    syncClock(d, h) { extClock = true; if (d && d !== day) { day = d; refreshCalendar(); refreshHeat(); } if (typeof h === 'number' && isFinite(h)) hour = ((h % 24) + 24) % 24; },
     setWx(i) { wxIdx = i; wxTimer = 0; wxHold = 600; seedParticles(WXS[i].k); },
     setDay(n) { day = n; refreshCalendar(); refreshHeat(); if (map) applyCycle(); },
     state() { return { hour, wx: WXS[wxIdx].name, night: isNight, segs: segments.length, cars: cars.length, clock: clockEl.textContent, trains: trains.length, busVeh: busVehicles.length, metroLines: metroData ? metroData.lines.length : 0, riders: riders.length, pois: poiList.length, frame, season: curSeason, holiday: curHoliday ? curHoliday.name : '', sunrise: +curSun.sunrise.toFixed(1), sunset: +curSun.sunset.toFixed(1), temp: tempBase }; },
